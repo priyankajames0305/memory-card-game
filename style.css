@@ -1,0 +1,341 @@
+/* ── CSS Custom Properties (design tokens) ─────────────── */
+:root {
+  --bg:        #0a0a1a;
+  --surface:   #12122a;
+  --card-back: #1a1a3e;
+  --card-face: #0d2240;
+  --border:    #2a2a6a;
+  --accent:    #00f5d4;
+  --accent2:   #f72585;
+  --accent3:   #ffd166;
+  --matched:   #06d6a0;
+  --text:      #e0e0ff;
+  --dim:       #6060a0;
+  --glow:      0 0 12px var(--accent), 0 0 30px rgba(0,245,212,.3);
+  --glow2:     0 0 12px var(--accent2), 0 0 30px rgba(247,37,133,.3);
+  --flip-dur:  0.5s;
+}
+
+/* ── Reset & Base ──────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Orbitron', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+/* ── Animated scanline background ─────────────────────── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,.15) 2px,
+    rgba(0,0,0,.15) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── Header ────────────────────────────────────────────── */
+header {
+  width: 100%;
+  text-align: center;
+  padding: 28px 20px 10px;
+}
+
+.game-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(14px, 4vw, 26px);
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  animation: flicker 4s infinite;
+}
+
+@keyframes flicker {
+  0%,19%,21%,23%,25%,54%,56%,100% { opacity: 1; }
+  20%,22%,24%,55% { opacity: .5; }
+}
+
+/* ── Stats Bar ─────────────────────────────────────────── */
+.stats-bar {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 18px 16px 0;
+  padding: 14px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Animated light sweep across stats bar */
+.stats-bar::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 60%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: sweep 3s infinite;
+}
+
+@keyframes sweep { to { left: 160%; } }
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-label {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: var(--dim);
+  letter-spacing: 2px;
+}
+
+.stat-value {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--accent3);
+  text-shadow: 0 0 8px var(--accent3);
+  min-width: 60px;
+  text-align: center;
+}
+
+/* ── Grid Wrapper ──────────────────────────────────────── */
+.grid-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px;
+  width: 100%;
+}
+
+/* The card grid — columns set dynamically by JS */
+#game-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  width: min(480px, 95vw);
+}
+
+/* ── Individual Card ───────────────────────────────────── */
+/*
+ * Each .card is a 3-D flip container.
+ * It holds two faces: .card-back (visible by default)
+ * and .card-front (revealed on flip).
+ * CSS perspective on the parent creates the 3-D illusion.
+ */
+.card {
+  aspect-ratio: 1;
+  perspective: 800px;   /* enables 3-D space for children */
+  cursor: pointer;
+  user-select: none;
+  border-radius: 10px;
+}
+
+/* Inner wrapper — this is what actually rotates */
+.card-inner {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;     /* keep children in 3-D */
+  transition: transform var(--flip-dur) cubic-bezier(.4,0,.2,1);
+  border-radius: 10px;
+}
+
+/* Flipped state: rotate 180° to reveal front face */
+.card.flipped .card-inner,
+.card.matched .card-inner { transform: rotateY(180deg); }
+
+/* Shared styles for both faces */
+.card-back, .card-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;    /* hide when face is away from viewer */
+  -webkit-backface-visibility: hidden;
+}
+
+/* ── Card Back (hidden/question state) ─────────────────── */
+.card-back {
+  background: var(--card-back);
+  border: 2px solid var(--border);
+  transition: border-color .2s, box-shadow .2s;
+}
+
+/* "?" label on unflipped cards */
+.card-back::before {
+  content: '?';
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(14px, 4vw, 22px);
+  color: var(--dim);
+}
+
+/* Neon hover glow on unflipped cards */
+.card:hover:not(.flipped):not(.matched) .card-back {
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+/* ── Card Front (revealed/emoji state) ─────────────────── */
+.card-front {
+  background: var(--card-face);
+  border: 2px solid var(--border);
+  transform: rotateY(180deg);   /* pre-rotated; visible after parent flips */
+  font-size: clamp(22px, 7vw, 36px);
+  transition: border-color .3s, box-shadow .3s;
+}
+
+/* ── Matched card highlight ────────────────────────────── */
+.card.matched .card-front {
+  border-color: var(--matched);
+  box-shadow: 0 0 16px var(--matched), 0 0 40px rgba(6,214,160,.25);
+  animation: pulse-match 1.5s infinite alternate;
+}
+
+@keyframes pulse-match {
+  from { box-shadow: 0 0 10px var(--matched); }
+  to   { box-shadow: 0 0 24px var(--matched), 0 0 50px rgba(6,214,160,.4); }
+}
+
+/* ── Wrong-match shake animation ───────────────────────── */
+@keyframes shake {
+  0%,100% { transform: rotateY(180deg) translateX(0); }
+  20%      { transform: rotateY(180deg) translateX(-6px); }
+  40%      { transform: rotateY(180deg) translateX(6px); }
+  60%      { transform: rotateY(180deg) translateX(-4px); }
+  80%      { transform: rotateY(180deg) translateX(4px); }
+}
+
+.card.wrong .card-front {
+  border-color: var(--accent2);
+  box-shadow: var(--glow2);
+  animation: shake .4s ease;
+}
+
+/* ── Buttons ───────────────────────────────────────────── */
+.btn-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0 16px 28px;
+}
+
+button {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 9px;
+  letter-spacing: 1px;
+  padding: 12px 22px;
+  border: 2px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+
+button:hover {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: var(--glow);
+}
+
+button.secondary {
+  border-color: var(--dim);
+  color: var(--dim);
+}
+
+button.secondary:hover {
+  background: var(--dim);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+/* ── Win Overlay ────────────────────────────────────────── */
+#win-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,26,.92);
+  z-index: 100;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+#win-overlay.visible { display: flex; animation: fadeIn .4s ease; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.win-title {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(18px, 6vw, 36px);
+  color: var(--accent);
+  text-shadow: var(--glow);
+  animation: flicker 2s infinite;
+}
+
+.win-sub {
+  font-size: clamp(11px, 3vw, 15px);
+  color: var(--accent3);
+  line-height: 1.8;
+}
+
+.win-stats {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 8px 0;
+}
+
+.win-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.win-stat span:first-child {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 7px;
+  color: var(--dim);
+}
+
+.win-stat span:last-child {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--accent3);
+  text-shadow: 0 0 10px var(--accent3);
+}
+
+.stars { font-size: 32px; letter-spacing: 8px; }
+
+/* ── Responsive tweaks ──────────────────────────────────── */
+@media (max-width: 420px) {
+  #game-grid { gap: 8px; }
+  .stats-bar  { gap: 16px; padding: 12px 16px; }
+}

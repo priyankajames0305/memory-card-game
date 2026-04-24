@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Memory Match</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- Page header / title -->
+  <header>
+    <h1 class="game-title">⚡ MEMORY MATCH ⚡</h1>
+  </header>
+
+  <!-- Live stats displayed during the game -->
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-label">MOVES</span>
+      <span class="stat-value" id="moves-display">0</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">TIME</span>
+      <span class="stat-value" id="timer-display">0:00</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">PAIRS</span>
+      <span class="stat-value" id="pairs-display">0/8</span>
+    </div>
+  </div>
+
+  <!-- The card grid — populated by JavaScript -->
+  <div class="grid-wrapper">
+    <div id="game-grid"></div>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="btn-row">
+    <button id="restart-btn" onclick="resetGame()">↺ RESTART</button>
+    <button class="secondary" id="size-btn" onclick="toggleGridSize()">4×4 / 6×6</button>
+  </div>
+
+  <!-- Win screen overlay -->
+  <div id="win-overlay">
+    <div class="stars">★★★</div>
+    <div class="win-title">YOU WIN!</div>
+    <div class="win-sub">All pairs matched. Impressive!</div>
+    <div class="win-stats">
+      <div class="win-stat">
+        <span>MOVES</span>
+        <span id="win-moves">0</span>
+      </div>
+      <div class="win-stat">
+        <span>TIME</span>
+        <span id="win-time">0:00</span>
+      </div>
+    </div>
+    <button onclick="resetGame()">▶ PLAY AGAIN</button>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
